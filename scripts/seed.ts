@@ -1,4 +1,4 @@
-import { logger } from "@/lib/logger";
+import { logger } from "@/shared/lib/logger";
 import { runSeeds } from "./migrationRunner";
 import { runDatabaseTask } from "./runDatabaseTask";
 import { sqlDirectory } from "./sqlDirectory";
@@ -11,5 +11,5 @@ void runDatabaseTask(async (pool) => {
     isProduction: process.env.NODE_ENV === PRODUCTION_ENV,
     isForced: process.argv.includes(FORCE_FLAG),
   });
-  logger.info("Seeded", { files: seeded });
+  logger.info({ files: seeded }, "Seeded");
 });

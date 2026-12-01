@@ -1,4 +1,4 @@
-import { ComingSoonScreen } from "@/screens/ComingSoonScreen";
+import { ComingSoonScreen } from "@/shared/screens/ComingSoonScreen";
 
 export default function WartaPage() {
   return <ComingSoonScreen title="Warta" />;

@@ -8,6 +8,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Architecture: feature based (required)
+
+```
+app/                 routes only: pages and app/api/v1/** handlers
+features/<feature>/  models/ data/ services/ lib/ hooks/ components/ screens/ (add only what the feature needs)
+shared/              lib/ data/ hooks/ models/ components/ components/ui/ (shadcn) screens/
+```
+
+- Layers inside a feature: data → services → hooks → components → screens. Route handlers call services only.
+- `shared/` never imports from `features/` or `app/` (enforced by ESLint). Features don't import each other's internals; compose them in `app/`.
+- Import across folders with `@/…`; use `./` only within the same folder.
+- Log through `@/shared/lib/logger` (pino). No `console`. See `../docs/specs/10-logging.md`.
+
 ## Test-driven development (required)
 
 Every change to behaviour follows red → green → refactor:

@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { todayInAppZone } from "@/lib/time";
-import { RenunganCalendarScreen } from "@/screens/RenunganCalendarScreen";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { todayInAppZone } from "@/shared/lib/time";
+import { RenunganCalendarScreen } from "@/features/renungan/screens/RenunganCalendarScreen";
 
 async function TodayRenunganCalendar() {
   // "Today" must be computed per request, not frozen at build time.

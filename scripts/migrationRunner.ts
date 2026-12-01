@@ -1,5 +1,6 @@
-type Queryable = { query(sql: string, values?: unknown[]): Promise<{ rows: unknown[] }> };
-export type MigrationPool = Queryable & { connect(): Promise<Queryable & { release(): void }> };
+import { inTransaction, TransactionPool } from "@/shared/data/transaction";
+
+export type MigrationPool = TransactionPool;
 export type SqlFiles = { list(): Promise<string[]>; read(fileName: string): Promise<string> };
 
 const UP_SUFFIX = ".up.sql";
@@ -23,20 +24,6 @@ async function appliedMigrations(pool: MigrationPool): Promise<string[]> {
   await pool.query(CREATE_TRACKING_TABLE);
   const { rows } = await pool.query("SELECT name FROM schema_migrations ORDER BY id");
   return (rows as { name: string }[]).map((row) => row.name);
-}
-
-async function inTransaction(pool: MigrationPool, work: (client: Queryable) => Promise<void>): Promise<void> {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await work(client);
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
 }
 
 export async function migrateUp(pool: MigrationPool, files: SqlFiles): Promise<string[]> {
@@ -73,9 +60,7 @@ export async function runSeeds(
   const seeds = (await files.list()).filter((fileName) => fileName.endsWith(SQL_SUFFIX)).sort();
   for (const seed of seeds) {
     const sql = await files.read(seed);
-    await inTransaction(pool, async (client) => {
-      await client.query(sql);
-    });
+    await inTransaction(pool, (client) => client.query(sql));
   }
   return seeds;
 }

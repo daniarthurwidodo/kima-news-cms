@@ -1,5 +1,5 @@
-import { getPool } from "@/data/db";
-import { logger } from "@/lib/logger";
+import { getPool } from "@/shared/data/db";
+import { logger } from "@/shared/lib/logger";
 import { MigrationPool } from "./migrationRunner";
 
 export async function runDatabaseTask(task: (pool: MigrationPool) => Promise<void>): Promise<void> {
@@ -11,7 +11,7 @@ export async function runDatabaseTask(task: (pool: MigrationPool) => Promise<voi
       await pool.end();
     }
   } catch (error) {
-    logger.error("Database task failed", { error: error instanceof Error ? error.message : String(error) });
+    logger.error({ err: error }, "Database task failed");
     process.exitCode = 1;
   }
 }

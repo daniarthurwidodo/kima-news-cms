@@ -1,8 +1,8 @@
 import { connection } from "next/server";
-import { handleRoute } from "@/lib/handleRoute";
-import { ok, serviceUnavailable } from "@/lib/http";
-import { HEALTH_STATUS } from "@/models/health";
-import { checkHealth } from "@/services/healthService";
+import { handleRoute } from "@/shared/lib/handleRoute";
+import { ok, serviceUnavailable } from "@/shared/lib/http";
+import { HEALTH_STATUS } from "@/features/health/models/health";
+import { checkHealth } from "@/features/health/services/healthService";
 
 export const GET = handleRoute(async () => {
   await connection();

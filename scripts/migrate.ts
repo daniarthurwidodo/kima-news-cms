@@ -1,4 +1,4 @@
-import { logger } from "@/lib/logger";
+import { logger } from "@/shared/lib/logger";
 import { migrateUp, rollbackLast } from "./migrationRunner";
 import { runDatabaseTask } from "./runDatabaseTask";
 import { sqlDirectory } from "./sqlDirectory";
@@ -8,8 +8,8 @@ const migrations = sqlDirectory("db/migrations");
 
 void runDatabaseTask(async (pool) => {
   if (process.argv.includes(ROLLBACK_FLAG)) {
-    logger.info("Rolled back", { migration: await rollbackLast(pool, migrations) });
+    logger.info({ migration: await rollbackLast(pool, migrations) }, "Rolled back");
     return;
   }
-  logger.info("Migrated", { applied: await migrateUp(pool, migrations) });
+  logger.info({ applied: await migrateUp(pool, migrations) }, "Migrated");
 });

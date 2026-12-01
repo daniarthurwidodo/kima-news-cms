@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkHealth } from "@/services/healthService";
+import { checkHealth } from "@/features/health/services/healthService";
 import { GET } from "./route";
 
 vi.mock("next/server", () => ({ connection: vi.fn() }));
-vi.mock("@/services/healthService", () => ({ checkHealth: vi.fn() }));
+vi.mock("@/features/health/services/healthService", () => ({ checkHealth: vi.fn() }));
 
 const TIMESTAMP = "2026-12-01T00:00:00.000Z";
 
