@@ -1,0 +1,5 @@
+ALTER TABLE persembahans
+  ADD COLUMN IF NOT EXISTS pic VARCHAR(100) NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS pic_phone VARCHAR(20) NOT NULL DEFAULT '';
+DROP INDEX IF EXISTS idx_persembahans_pic_contact_id;
+ALTER TABLE persembahans DROP COLUMN IF EXISTS pic_contact_id;

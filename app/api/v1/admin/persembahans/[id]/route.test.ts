@@ -11,10 +11,10 @@ vi.mock("@/features/persembahan/services/persembahanService", () => ({
 }));
 
 const ITEM = {
-  id: "5", jenis: "Misi", pic: "Budi", picPhone: "+6281234567890", accountNumber: "1234567890",
-  bankName: "BCA", accountHolder: "GKI Kima", sortOrder: 0,
+  id: "5", jenis: "Misi", picContactId: "7", pic: { name: "Sari", mobileNumber: "+6281234567890" },
+  accountNumber: "1234567890", bankName: "BCA", accountHolder: "GKI Kima", sortOrder: 0,
 };
-const BODY = JSON.stringify({ ...ITEM, id: undefined });
+const BODY = JSON.stringify({ ...ITEM, id: undefined, pic: undefined });
 const context = (id = "5") => ({ params: Promise.resolve({ id }) });
 const put = (body = BODY) => PUT(new Request("http://test", { method: "PUT", body }), context());
 const remove = () => DELETE(new Request("http://test", { method: "DELETE" }), context());
