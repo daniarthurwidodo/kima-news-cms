@@ -8,15 +8,17 @@ import { useImageUpload } from "@/shared/hooks/useImageUpload";
 // The server checks the file itself; this only narrows the file dialog.
 const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp";
 const PREVIEW_SIZE = { width: 320, height: 180 };
+const DEFAULT_REMOVE_LABEL = "Hapus gambar";
 
 type ImagePickerProps = {
   label: string;
   value: string | null;
   errorMessage?: string;
+  removeLabel?: string;
   onChange: (url: string | null) => void;
 };
 
-export function ImagePicker({ label, value, errorMessage, onChange }: ImagePickerProps) {
+export function ImagePicker({ label, value, errorMessage, removeLabel = DEFAULT_REMOVE_LABEL, onChange }: ImagePickerProps) {
   const inputId = useId();
   const { isUploading, errorMessage: uploadError, upload } = useImageUpload(onChange);
   const message = uploadError ?? errorMessage;
@@ -32,7 +34,7 @@ export function ImagePicker({ label, value, errorMessage, onChange }: ImagePicke
       {isUploading && <p className="text-xs text-muted-foreground">Mengunggah…</p>}
       {value && (
         <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => onChange(null)}>
-          Hapus gambar
+          {removeLabel}
         </Button>
       )}
       {message && <p role="alert" className="text-xs text-destructive">{message}</p>}

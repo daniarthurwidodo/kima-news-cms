@@ -4,7 +4,8 @@ import * as repository from "@/features/contacts/data/contactRepository";
 import * as service from "./contactService";
 
 vi.mock("@/features/contacts/data/contactRepository", () => ({
-  findAllSorted: vi.fn(),
+  findListedSorted: vi.fn(),
+  findOptions: vi.fn(),
   findPage: vi.fn(),
   insert: vi.fn(),
   update: vi.fn(),
@@ -13,7 +14,9 @@ vi.mock("@/features/contacts/data/contactRepository", () => ({
 vi.mock("@/shared/lib/logger", () => ({ logger: { info: vi.fn() } }));
 
 const INPUT = { name: " Budi ", role: " Gembala ", mobileNumber: "0812-3456-7890", sortOrder: 1 };
-const STORED = { name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 1 };
+const STORED = {
+  name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 1, isListed: true, photoUrl: null,
+};
 const ROW = { id: "1", ...STORED };
 
 async function fieldsOf(promise: Promise<unknown>) {
@@ -25,7 +28,7 @@ async function fieldsOf(promise: Promise<unknown>) {
 describe("contactService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(repository.findAllSorted).mockResolvedValue([ROW]);
+    vi.mocked(repository.findListedSorted).mockResolvedValue([ROW]);
     vi.mocked(repository.findPage).mockResolvedValue({ items: [ROW], total: 21 });
     vi.mocked(repository.insert).mockResolvedValue(ROW);
     vi.mocked(repository.update).mockResolvedValue(ROW);
@@ -38,9 +41,30 @@ describe("contactService", () => {
       { ...ROW, id: "3", name: "Citra", sortOrder: 0 },
       { ...ROW, id: "1", name: "Andi", sortOrder: 1 },
     ];
-    vi.mocked(repository.findAllSorted).mockResolvedValue(ordered);
+    vi.mocked(repository.findListedSorted).mockResolvedValue(ordered);
 
     await expect(service.listPublicContacts()).resolves.toEqual(ordered);
+  });
+
+  it("lists only listed contacts publicly (AC-8)", async () => {
+    await service.listPublicContacts();
+    expect(repository.findListedSorted).toHaveBeenCalledOnce();
+  });
+
+  it("lists every live contact as an option, sorted by name (AC-9)", async () => {
+    const options = [
+      { id: "3", name: "Ani", role: "PIC" },
+      { id: "1", name: "Budi", role: "Gembala" },
+      { id: "2", name: "Citra", role: "PIC" },
+    ];
+    vi.mocked(repository.findOptions).mockResolvedValue(options);
+
+    await expect(service.listContactOptions()).resolves.toEqual(options);
+  });
+
+  it("answers an empty option list when there are no contacts", async () => {
+    vi.mocked(repository.findOptions).mockResolvedValue([]);
+    await expect(service.listContactOptions()).resolves.toEqual([]);
   });
 
   it("lists a page with its meta and search text", async () => {
@@ -61,9 +85,32 @@ describe("contactService", () => {
     expect(repository.insert).toHaveBeenCalledWith(STORED);
   });
 
-  it("defaults the sort order to 0", async () => {
+  it("defaults the sort order to 0 and the contact to listed", async () => {
     await service.createContact({ name: "Budi", role: "Gembala", mobileNumber: "081234567890" });
-    expect(repository.insert).toHaveBeenCalledWith(expect.objectContaining({ sortOrder: 0 }));
+    expect(repository.insert).toHaveBeenCalledWith(expect.objectContaining({ sortOrder: 0, isListed: true }));
+  });
+
+  it("stores an uploaded photo", async () => {
+    await service.createContact({ ...INPUT, photoUrl: "/uploads/abc-123.png" });
+    expect(repository.insert).toHaveBeenCalledWith({ ...STORED, photoUrl: "/uploads/abc-123.png" });
+  });
+
+  it("clears the photo with null (AC-14)", async () => {
+    await service.updateContact("1", { ...INPUT, photoUrl: null });
+    expect(repository.update).toHaveBeenCalledWith("1", { ...STORED, photoUrl: null });
+  });
+
+  it.each(["https://evil.com/a.png", "/uploads/../x.png", "", "javascript:alert(1)", 42])(
+    "answers 400 for the photo %j (AC-15)",
+    async (photoUrl) => {
+      expect(Object.keys((await fieldsOf(service.createContact({ ...INPUT, photoUrl }))) ?? {})).toEqual(["photoUrl"]);
+      expect(repository.insert).not.toHaveBeenCalled();
+    },
+  );
+
+  it("stores a hidden contact (AC-8)", async () => {
+    await service.createContact({ ...INPUT, isListed: false });
+    expect(repository.insert).toHaveBeenCalledWith({ ...STORED, isListed: false });
   });
 
   it("answers 400 with a field error for an invalid number (AC-3)", async () => {
@@ -80,6 +127,8 @@ describe("contactService", () => {
     [{ sortOrder: 1000 }, "sortOrder"],
     [{ sortOrder: 1.5 }, "sortOrder"],
     [{ sortOrder: null }, "sortOrder"],
+    [{ isListed: "yes" }, "isListed"],
+    [{ isListed: null }, "isListed"],
   ])("answers 400 for %o", async (change, field) => {
     expect(Object.keys((await fieldsOf(service.createContact({ ...INPUT, ...change }))) ?? {})).toEqual([field]);
   });

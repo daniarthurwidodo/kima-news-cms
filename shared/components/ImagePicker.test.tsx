@@ -46,4 +46,12 @@ describe("ImagePicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hapus gambar" }));
     expect(onChange).toHaveBeenCalledWith(null);
   });
+
+  it("names the remove button as asked", () => {
+    const onChange = vi.fn();
+    render(<ImagePicker label="Foto" value="/uploads/a.png" removeLabel="Hapus foto" onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hapus foto" }));
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
 });

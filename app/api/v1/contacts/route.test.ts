@@ -9,7 +9,7 @@ vi.mock("next/server", () => ({ connection: vi.fn() }));
 vi.mock("@/features/featureFlags/services/featureFlagService", () => ({ assertFeatureEnabled: vi.fn() }));
 vi.mock("@/features/contacts/services/contactService", () => ({ listPublicContacts: vi.fn() }));
 
-const ITEM = { id: "1", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 0 };
+const ITEM = { id: "1", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 0, photoUrl: "/uploads/budi.png" };
 const get = () => GET();
 
 describe("GET /api/v1/contacts", () => {

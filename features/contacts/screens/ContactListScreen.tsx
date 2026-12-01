@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ContactSheet } from "@/features/contacts/components/ContactSheet";
+import { ContactThumbnail } from "@/features/contacts/components/ContactThumbnail";
 import { CONTACTS_ENDPOINT } from "@/features/contacts/data/contactApiClient";
 import { useContactDelete } from "@/features/contacts/hooks/useContactDelete";
 import type { Contact } from "@/features/contacts/models/contact";
@@ -10,20 +11,31 @@ import { DataTable, DataTableColumn } from "@/shared/components/DataTable";
 import { LoadError } from "@/shared/components/LoadError";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RowActions } from "@/shared/components/RowActions";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { usePagedList } from "@/shared/hooks/usePagedList";
 import { formatPhone } from "@/shared/lib/phone";
 
 type SheetState = { existing?: Contact } | null;
+const LISTED_LABEL = "Ya";
+const HIDDEN_LABEL = "Tidak";
+
 type RowHandlers = { onEdit: (contact: Contact) => void; onDelete: (contact: Contact) => void };
 
 function contactColumns({ onEdit, onDelete }: RowHandlers): DataTableColumn<Contact>[] {
   return [
+    { header: "Foto", cell: (contact) => <ContactThumbnail contact={contact} /> },
     { header: "Nama", cell: (contact) => <span className="font-semibold">{contact.name}</span> },
     { header: "Peran", cell: (contact) => contact.role },
     { header: "No HP", cell: (contact) => <span className="whitespace-nowrap">{formatPhone(contact.mobileNumber)}</span> },
     { header: "Urutan", cell: (contact) => contact.sortOrder },
+    {
+      header: "Tampil",
+      cell: (contact) => (
+        <Badge variant={contact.isListed ? "default" : "secondary"}>{contact.isListed ? LISTED_LABEL : HIDDEN_LABEL}</Badge>
+      ),
+    },
     {
       header: "Aksi",
       cell: (contact) => (

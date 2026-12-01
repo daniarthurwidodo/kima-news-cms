@@ -1,12 +1,24 @@
-import { findAllSorted, findPage, insert, softDelete, update } from "@/features/contacts/data/contactRepository";
-import { Contact, contactInputSchema } from "@/features/contacts/models/contact";
+import {
+  findListedSorted,
+  findOptions,
+  findPage,
+  insert,
+  softDelete,
+  update,
+} from "@/features/contacts/data/contactRepository";
+import { Contact, contactInputSchema, PublicContact } from "@/features/contacts/models/contact";
 import { NotFoundError } from "@/shared/lib/errors";
 import type { PageMeta } from "@/shared/lib/http";
 import { logger } from "@/shared/lib/logger";
+import type { ContactOption } from "@/shared/models/contactOption";
 import { paginationSchema, parseIdParam, parseOrThrow } from "@/shared/lib/validation";
 
-export function listPublicContacts(): Promise<Contact[]> {
-  return findAllSorted();
+export function listPublicContacts(): Promise<PublicContact[]> {
+  return findListedSorted();
+}
+
+export function listContactOptions(): Promise<ContactOption[]> {
+  return findOptions();
 }
 
 export async function listContacts(query: unknown): Promise<{ items: Contact[]; meta: PageMeta }> {
