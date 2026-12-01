@@ -2,9 +2,8 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { logger } from "@/shared/lib/logger";
 import { createAdmin } from "@/features/auth/services/adminUserService";
+import { resolveAdminCredentials } from "./adminCredentials";
 import { runDatabaseTask } from "./runDatabaseTask";
-
-const EMAIL_FLAG = "--email";
 
 async function askPassword(): Promise<string> {
   // Output is swallowed so the password is not echoed to the terminal.
@@ -20,9 +19,7 @@ async function askPassword(): Promise<string> {
 }
 
 void runDatabaseTask(async () => {
-  const email = process.argv[process.argv.indexOf(EMAIL_FLAG) + 1];
-  if (!process.argv.includes(EMAIL_FLAG) || !email) throw new Error("Usage: npm run admin:create -- --email you@example.com");
-
-  await createAdmin({ email, password: await askPassword() });
+  const { email, password } = resolveAdminCredentials(process.argv, process.env);
+  await createAdmin({ email, password: password ?? (await askPassword()) });
   logger.info("Admin created");
 });
