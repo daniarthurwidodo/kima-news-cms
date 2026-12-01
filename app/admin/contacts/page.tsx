@@ -1,5 +1,5 @@
-import { ComingSoonScreen } from "@/shared/screens/ComingSoonScreen";
+import { ContactListScreen } from "@/features/contacts/screens/ContactListScreen";
 
 export default function ContactsPage() {
-  return <ComingSoonScreen title="Contacts" />;
+  return <ContactListScreen />;
 }
