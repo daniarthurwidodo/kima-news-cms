@@ -1,28 +1,40 @@
 "use client";
 
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { id } from "date-fns/locale/id";
+import { useState } from "react";
 import { MonthCalendar } from "@/features/renungan/components/MonthCalendar";
+import { RenunganSheet } from "@/features/renungan/components/RenunganSheet";
+import { useRenunganMonth } from "@/features/renungan/hooks/useRenunganMonth";
+import { LoadError } from "@/shared/components/LoadError";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { useRenunganCalendar } from "@/features/renungan/hooks/useRenunganCalendar";
 
-const SELECTED_DATE_FORMAT = "EEEE, d MMMM yyyy";
+const ISO_DATE_FORMAT = "yyyy-MM-dd";
+const DATE_LABEL_FORMAT = "EEEE, d MMMM yyyy";
 
 export function RenunganCalendarScreen({ today }: { today: string }) {
-  const { todayDate, selectedDate, selectDate } = useRenunganCalendar(today);
+  const { month, setMonth, items, isLoading, errorMessage, reload } = useRenunganMonth(today);
+  const [selectedDate, setSelectedDate] = useState(() => parseISO(today));
+  const [openDate, setOpenDate] = useState<string | null>(null);
+
+  const open = (date: Date) => {
+    setSelectedDate(date);
+    setOpenDate(format(date, ISO_DATE_FORMAT));
+  };
 
   return (
     <>
       <PageHeader title="Renungan" />
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
-        <div className="flex-1">
-          <MonthCalendar todayDate={todayDate} selectedDate={selectedDate} onSelectDate={selectDate} />
-        </div>
-        <section aria-live="polite" className="rounded-lg border bg-card p-4 shadow-xs xl:w-80">
-          <h2 className="text-lg font-bold">{format(selectedDate, SELECTED_DATE_FORMAT, { locale: id })}</h2>
-          <p className="mt-2 text-muted-foreground">Form renungan segera hadir.</p>
-        </section>
-      </div>
+      {errorMessage && <LoadError message={errorMessage} onRetry={reload} />}
+      <MonthCalendar todayDate={parseISO(today)} month={month} onMonthChange={setMonth} selectedDate={selectedDate}
+        markedDates={items.map((item) => parseISO(item.date))} isLoading={isLoading || Boolean(errorMessage)}
+        onSelectDate={open} />
+      {openDate && (
+        <RenunganSheet key={openDate} date={openDate}
+          dateLabel={format(parseISO(openDate), DATE_LABEL_FORMAT, { locale: id })}
+          existing={items.find((item) => item.date === openDate)} onClose={() => setOpenDate(null)}
+          onSaved={() => { setOpenDate(null); reload(); }} />
+      )}
     </>
   );
 }

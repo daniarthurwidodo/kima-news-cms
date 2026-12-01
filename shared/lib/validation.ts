@@ -6,6 +6,8 @@ export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 50;
 const MAX_SEARCH_LENGTH = 100;
 const ROOT_FIELD = "body";
+// Positive BIGSERIAL id; 18 digits always fit in a BIGINT.
+const ID_PATTERN = /^[1-9]\d{0,17}$/;
 
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(DEFAULT_PAGE).default(DEFAULT_PAGE),
@@ -22,4 +24,11 @@ export function parseOrThrow<Schema extends z.ZodType>(schema: Schema, input: un
     fields[issue.path.join(".") || ROOT_FIELD] ??= issue.message;
   }
   throw new ValidationError(undefined, fields);
+}
+
+const idParamsSchema = z.object({ id: z.string().regex(ID_PATTERN, "ID harus berupa angka") });
+
+/** For the `:id` path segment: a bad value is a 400 with `fields.id`. */
+export function parseIdParam(id: string): string {
+  return parseOrThrow(idParamsSchema, { id }).id;
 }

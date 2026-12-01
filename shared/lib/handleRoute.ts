@@ -6,12 +6,26 @@ import { logFinishedRequest, REQUEST_ID_HEADER, requestIdOf } from "./requestLog
 
 const INTERNAL_ERROR_MESSAGE = "Terjadi kesalahan pada server";
 const INVALID_JSON_MESSAGE = "Invalid JSON body";
+const INVALID_FORM_MESSAGE = "Invalid form data";
 
 export async function readJsonBody(request: Request): Promise<unknown> {
+  return parseJsonText(await request.text());
+}
+
+// For routes that must check something (e.g. a rate limit) before a bad body may answer 400.
+export function parseJsonText(text: string): unknown {
   try {
-    return await request.json();
+    return JSON.parse(text);
   } catch {
     throw new ValidationError(INVALID_JSON_MESSAGE);
+  }
+}
+
+export async function readFormData(request: Request): Promise<FormData> {
+  try {
+    return await request.formData();
+  } catch {
+    throw new ValidationError(INVALID_FORM_MESSAGE, { file: INVALID_FORM_MESSAGE });
   }
 }
 

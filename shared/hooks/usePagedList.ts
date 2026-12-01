@@ -6,9 +6,13 @@ type LoadedList<T> = { requestKey: string; items: T[]; meta?: PageMeta; errorMes
 
 const LOAD_ERROR_MESSAGE = "Gagal memuat data";
 
-function buildListUrl(endpoint: string, page: number, search: string): string {
+export type ListFilters = Record<string, string | undefined>;
+type ListQuery = { page: number; search: string; filters: ListFilters };
+
+function buildListUrl(endpoint: string, { page, search, filters }: ListQuery): string {
   const params = new URLSearchParams({ page: String(page) });
   if (search) params.set("q", search);
+  Object.entries(filters).forEach(([name, value]) => value && params.set(name, value));
   return `${endpoint}?${params}`;
 }
 
@@ -22,10 +26,11 @@ async function loadList<T>(url: string, requestKey: string): Promise<LoadedList<
   }
 }
 
-export function usePagedList<T>(endpoint: string) {
+/** `filters` are extra query params; empty values are left out. Reset the page yourself when they change. */
+export function usePagedList<T>(endpoint: string, filters: ListFilters = {}) {
   const [query, setQuery] = useState({ page: 1, search: "", reloadCount: 0 });
   const [loaded, setLoaded] = useState<LoadedList<T>>();
-  const url = buildListUrl(endpoint, query.page, query.search);
+  const url = buildListUrl(endpoint, { page: query.page, search: query.search, filters });
   const requestKey = `${url}#${query.reloadCount}`;
 
   useEffect(() => {

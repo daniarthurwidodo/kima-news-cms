@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { ValidationError } from "./errors";
-import { paginationSchema, parseOrThrow } from "./validation";
+import { paginationSchema, parseIdParam, parseOrThrow } from "./validation";
+
+describe("parseIdParam", () => {
+  it("accepts a positive integer id", () => {
+    expect(parseIdParam("42")).toBe("42");
+  });
+
+  it.each(["abc", "0", "-1", "1.5", ""])("rejects %j with a field error on id", (raw) => {
+    try {
+      parseIdParam(raw);
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(ValidationError);
+      expect((error as ValidationError).fields).toHaveProperty("id");
+    }
+  });
+});
 
 describe("parseOrThrow", () => {
   it("returns the parsed value", () => {

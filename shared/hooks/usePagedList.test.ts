@@ -32,6 +32,17 @@ describe("usePagedList", () => {
     await waitFor(() => expect(apiRequest).toHaveBeenLastCalledWith("/things?page=1&q=natal"));
   });
 
+  it("adds set filters to the query and skips empty ones", async () => {
+    vi.mocked(apiRequest).mockResolvedValue({ data: [], meta: META });
+    const { result, rerender } = renderHook(({ status }) => usePagedList<string>("/things", { status }), {
+      initialProps: { status: "new" as string | undefined },
+    });
+    await waitFor(() => expect(apiRequest).toHaveBeenLastCalledWith("/things?page=1&status=new"));
+    act(() => result.current.setPage(2));
+    rerender({ status: undefined });
+    await waitFor(() => expect(apiRequest).toHaveBeenLastCalledWith("/things?page=2"));
+  });
+
   it("exposes the error message and reloads on demand", async () => {
     vi.mocked(apiRequest).mockImplementation(async () => {
       throw new Error("Gagal");

@@ -1,5 +1,5 @@
-import { ComingSoonScreen } from "@/shared/screens/ComingSoonScreen";
+import { PrayerRequestsScreen } from "@/features/prayerRequests/screens/PrayerRequestsScreen";
 
 export default function PrayerRequestsPage() {
-  return <ComingSoonScreen title="Prayer Requests" />;
+  return <PrayerRequestsScreen />;
 }
