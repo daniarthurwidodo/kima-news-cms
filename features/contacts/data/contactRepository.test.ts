@@ -1,24 +1,53 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { findAllSorted, findPage, insert, softDelete, update } from "./contactRepository";
+import { findListedSorted, findOptions, findPage, insert, softDelete, update } from "./contactRepository";
 
 const queryMock = vi.fn();
 vi.mock("@/shared/data/db", () => ({ getPool: () => ({ query: queryMock }) }));
 
-const ROW = { id: "1", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 0 };
-const INPUT = { name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 0 };
+const ROW = {
+  id: "1", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 0, isListed: true, photoUrl: null,
+};
+const INPUT = {
+  name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 0, isListed: false, photoUrl: "/uploads/a.png",
+};
+const OPTION = { id: "1", name: "Budi", role: "Gembala" };
 const SORTED = "ORDER BY sort_order, name, id";
 
 describe("contactRepository", () => {
   beforeEach(() => queryMock.mockReset());
 
-  it("lists every live contact by sort order, then name", async () => {
+  it("lists every live, listed contact by sort order, then name, without the listed flag (AC-8)", async () => {
     queryMock.mockResolvedValue({ rows: [ROW] });
 
-    await expect(findAllSorted()).resolves.toEqual([ROW]);
+    await expect(findListedSorted()).resolves.toEqual([ROW]);
 
     const [sql] = queryMock.mock.calls[0];
     expect(sql).toContain("deleted_at IS NULL");
+    expect(sql).toContain("is_listed = true");
+    expect(sql).not.toContain('"isListed"');
+    expect(sql).toContain('photo_url AS "photoUrl"');
     expect(sql).toContain(SORTED);
+  });
+
+  it("lists options from every live contact, listed or not, by name (AC-9)", async () => {
+    queryMock.mockResolvedValue({ rows: [OPTION] });
+
+    await expect(findOptions()).resolves.toEqual([OPTION]);
+
+    const [sql] = queryMock.mock.calls[0];
+    expect(sql).toContain("SELECT id, name, role FROM contacts");
+    expect(sql).toContain("deleted_at IS NULL");
+    expect(sql).not.toContain("is_listed");
+    expect(sql).toContain("ORDER BY name, id");
+    expect(sql).not.toContain("LIMIT");
+  });
+
+  it("returns the listed flag in the admin page", async () => {
+    queryMock.mockResolvedValueOnce({ rows: [ROW] }).mockResolvedValueOnce({ rows: [{ total: "1" }] });
+
+    await findPage({ page: 1, pageSize: 20 });
+
+    expect(queryMock.mock.calls[0][0]).toContain('is_listed AS "isListed"');
   });
 
   it("pages live rows in the same order with parameters only", async () => {
@@ -47,7 +76,9 @@ describe("contactRepository", () => {
     queryMock.mockResolvedValue({ rows: [ROW] });
 
     await expect(insert(INPUT)).resolves.toEqual(ROW);
-    expect(queryMock.mock.calls[0][1]).toEqual(["Budi", "Gembala", "+6281234567890", 0]);
+    const [sql, values] = queryMock.mock.calls[0];
+    expect(sql).toContain("is_listed, photo_url");
+    expect(values).toEqual(["Budi", "Gembala", "+6281234567890", 0, false, "/uploads/a.png"]);
   });
 
   it("updates the live row and its timestamp", async () => {
@@ -57,8 +88,9 @@ describe("contactRepository", () => {
 
     const [sql, values] = queryMock.mock.calls[0];
     expect(sql).toContain("updated_at = now()");
+    expect(sql).toContain("is_listed = $5, photo_url = $6");
     expect(sql).toContain("deleted_at IS NULL");
-    expect(values.at(-1)).toBe("1");
+    expect(values).toEqual(["Budi", "Gembala", "+6281234567890", 0, false, "/uploads/a.png", "1"]);
   });
 
   it("answers null when the row to update is unknown", async () => {

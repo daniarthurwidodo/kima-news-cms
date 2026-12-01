@@ -4,20 +4,26 @@ import { createContact, updateContact } from "@/features/contacts/data/contactAp
 import {
   Contact,
   ContactInput,
+  DEFAULT_IS_LISTED,
   DEFAULT_SORT_ORDER,
   SORT_ORDER_MESSAGE,
 } from "@/features/contacts/models/contact";
 import { ApiError } from "@/shared/data/apiClient";
 import { ValidationError } from "@/shared/lib/errors";
 
-export type ContactForm = { name: string; role: string; mobileNumber: string; sortOrder: string };
+export type ContactForm = {
+  name: string; role: string; mobileNumber: string; sortOrder: string; isListed: boolean; photoUrl: string | null;
+};
 type Submission = { isSaving: boolean; fieldErrors: Record<string, string> };
 type FormOptions = { existing?: Contact; onDone: () => void };
 
 const NOT_FOUND_STATUS = 404;
 const SAVE_FAILED_MESSAGE = "Gagal menyimpan kontak";
 const IDLE: Submission = { isSaving: false, fieldErrors: {} };
-const EMPTY_FORM: ContactForm = { name: "", role: "", mobileNumber: "", sortOrder: String(DEFAULT_SORT_ORDER) };
+const EMPTY_FORM: ContactForm = {
+  name: "", role: "", mobileNumber: "", sortOrder: String(DEFAULT_SORT_ORDER), isListed: DEFAULT_IS_LISTED,
+  photoUrl: null,
+};
 
 // Integer and range checks stay on the server; only text that is no number at all is stopped here.
 function toSortOrder(text: string): number {
@@ -33,11 +39,13 @@ export function buildContactPayload(form: ContactForm): ContactInput {
     role: form.role.trim(),
     mobileNumber: form.mobileNumber.trim(),
     sortOrder: toSortOrder(form.sortOrder),
+    isListed: form.isListed,
+    photoUrl: form.photoUrl,
   };
 }
 
-const toFormState = ({ name, role, mobileNumber, sortOrder }: Contact): ContactForm => ({
-  name, role, mobileNumber, sortOrder: String(sortOrder),
+const toFormState = ({ name, role, mobileNumber, sortOrder, isListed, photoUrl }: Contact): ContactForm => ({
+  name, role, mobileNumber, sortOrder: String(sortOrder), isListed, photoUrl,
 });
 
 function fieldErrorsOf(error: unknown): Record<string, string> {
@@ -69,7 +77,7 @@ export function useContactForm({ existing, onDone }: FormOptions) {
     }
   }
 
-  const setField = (field: keyof ContactForm, value: string) =>
+  const setField = <Field extends keyof ContactForm>(field: Field, value: ContactForm[Field]) =>
     setForm((current) => ({ ...current, [field]: value }));
 
   return { form, setField, save, ...submission };

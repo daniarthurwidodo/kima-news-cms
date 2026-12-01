@@ -1,7 +1,9 @@
 import * as repository from "@/features/komsel/data/komselRepository";
-import { Komsel, komselInputSchema, komselListQuerySchema } from "@/features/komsel/models/komsel";
+import {
+  Komsel, komselInputSchema, komselListQuerySchema, PIC_CONTACT_NOT_FOUND_MESSAGE, PublicKomsel,
+} from "@/features/komsel/models/komsel";
 import type { Queryable } from "@/shared/data/transaction";
-import { ConflictError, NotFoundError } from "@/shared/lib/errors";
+import { ConflictError, NotFoundError, ValidationError } from "@/shared/lib/errors";
 import type { PageMeta } from "@/shared/lib/http";
 import { logger } from "@/shared/lib/logger";
 import { parseIdParam, parseOrThrow } from "@/shared/lib/validation";
@@ -13,7 +15,13 @@ async function assertCodeFree(client: Queryable, code: string, ownId?: string): 
   if (takenBy && takenBy !== ownId) throw new ConflictError(CODE_TAKEN_MESSAGE, { code: CODE_TAKEN_MESSAGE });
 }
 
-export function listPublicKomsels(): Promise<Komsel[]> {
+// A contact deleted after this check only leaves the komsel without a PIC, which is an allowed state.
+async function assertPicContactLive(client: Queryable, contactId: string): Promise<void> {
+  if (await repository.isLiveContact(client, contactId)) return;
+  throw new ValidationError(undefined, { picContactId: PIC_CONTACT_NOT_FOUND_MESSAGE });
+}
+
+export function listPublicKomsels(): Promise<PublicKomsel[]> {
   return repository.findAll();
 }
 
@@ -26,6 +34,7 @@ export async function listKomsels(query: unknown): Promise<{ items: Komsel[]; me
 export async function createKomsel(input: unknown): Promise<Komsel> {
   const values = parseOrThrow(komselInputSchema, input);
   const created = await repository.withCodeLock(values.code, async (client) => {
+    await assertPicContactLive(client, values.picContactId);
     await assertCodeFree(client, values.code);
     return repository.insert(client, values);
   });
@@ -38,6 +47,7 @@ export async function updateKomsel(rawId: string, input: unknown): Promise<Komse
   const values = parseOrThrow(komselInputSchema, input);
   const updated = await repository.withCodeLock(values.code, async (client) => {
     if (!(await repository.findById(client, id))) throw new NotFoundError();
+    await assertPicContactLive(client, values.picContactId);
     await assertCodeFree(client, values.code, id);
     return repository.update(client, id, values);
   });

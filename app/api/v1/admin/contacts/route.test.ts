@@ -7,7 +7,7 @@ import { GET, POST } from "./route";
 vi.mock("@/features/auth/lib/session", () => ({ requireAdmin: vi.fn() }));
 vi.mock("@/features/contacts/services/contactService", () => ({ listContacts: vi.fn(), createContact: vi.fn() }));
 
-const ITEM = { id: "1", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 0 };
+const ITEM = { id: "1", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 0, isListed: true, photoUrl: null };
 const META = { page: 1, pageSize: 20, total: 1 };
 const BODY = JSON.stringify({ name: "Budi", role: "Gembala", mobileNumber: "0812-3456-7890", sortOrder: 0 });
 const list = (query = "?q=budi&page=1") => GET(new Request(`http://test/api/v1/admin/contacts${query}`));

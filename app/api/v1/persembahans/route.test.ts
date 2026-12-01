@@ -8,7 +8,7 @@ vi.mock("@/features/featureFlags/services/featureFlagService", () => ({ assertFe
 vi.mock("@/features/persembahan/services/persembahanService", () => ({ listPublicPersembahans: vi.fn() }));
 
 const ITEM = {
-  id: "1", jenis: "Persepuluhan", pic: "Budi", picPhone: "+6281234567890", accountNumber: "1234567890",
+  id: "1", jenis: "Persepuluhan", pic: { name: "Sari", mobileNumber: "+6281234567890" }, accountNumber: "1234567890",
   bankName: "BCA", accountHolder: "GKI Kima", sortOrder: 1,
 };
 

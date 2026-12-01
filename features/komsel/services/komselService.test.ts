@@ -9,14 +9,17 @@ vi.mock("@/features/komsel/data/komselRepository", () => ({
   findPage: vi.fn(),
   findById: vi.fn(),
   findIdByCode: vi.fn(),
+  isLiveContact: vi.fn(),
   insert: vi.fn(),
   update: vi.fn(),
   softDelete: vi.fn(),
 }));
 vi.mock("@/shared/lib/logger", () => ({ logger: { info: vi.fn() } }));
 
-const INPUT = { code: "KS-01", name: "Komsel Barat", pic: "Budi", location: "Jakarta Barat" };
-const ROW = { id: "1", ...INPUT };
+const INPUT = { code: "KS-01", name: "Komsel Barat", picContactId: "7", location: "Jakarta Barat" };
+const ROW = { ...INPUT, id: "1", pic: { name: "Budi", mobileNumber: "+6281234567890" } };
+const NO_PIC_ROW = { ...ROW, picContactId: null, pic: null };
+const CONTACT_NOT_FOUND = { picContactId: "Kontak tidak ditemukan" };
 const CLIENT = { query: vi.fn() };
 const CODE_TAKEN = { code: "Kode sudah dipakai" };
 
@@ -30,6 +33,7 @@ describe("komselService", () => {
     vi.mocked(repository.findPage).mockResolvedValue({ items: [ROW], total: 21 });
     vi.mocked(repository.findById).mockResolvedValue(ROW);
     vi.mocked(repository.findIdByCode).mockResolvedValue(null);
+    vi.mocked(repository.isLiveContact).mockResolvedValue(true);
     vi.mocked(repository.insert).mockResolvedValue(ROW);
     vi.mocked(repository.update).mockResolvedValue(ROW);
     vi.mocked(repository.softDelete).mockResolvedValue(true);
@@ -37,6 +41,12 @@ describe("komselService", () => {
 
   it("lists every live komsel for the client", async () => {
     await expect(service.listPublicKomsels()).resolves.toEqual([ROW]);
+  });
+
+  it("keeps a komsel whose PIC contact was deleted, without a PIC (AC-11)", async () => {
+    vi.mocked(repository.findAll).mockResolvedValue([NO_PIC_ROW]);
+
+    await expect(service.listPublicKomsels()).resolves.toEqual([NO_PIC_ROW]);
   });
 
   it("lists a searched page with its meta", async () => {
@@ -71,6 +81,36 @@ describe("komselService", () => {
   it("reuses the code of a deleted row, as the lookup sees live rows only (AC-4)", async () => {
     await expect(service.createKomsel(INPUT)).resolves.toEqual(ROW);
     expect(repository.findIdByCode).toHaveBeenCalledWith(CLIENT, "KS-01");
+  });
+
+  it("checks the PIC contact inside the code lock", async () => {
+    await service.createKomsel(INPUT);
+
+    expect(repository.isLiveContact).toHaveBeenCalledWith(CLIENT, "7");
+  });
+
+  it("answers 400 on the PIC field when the contact is missing or deleted (AC-10)", async () => {
+    vi.mocked(repository.isLiveContact).mockResolvedValue(false);
+
+    for (const save of [() => service.createKomsel(INPUT), () => service.updateKomsel("1", INPUT)]) {
+      const error = await errorOf(save());
+      expect(error).toBeInstanceOf(ValidationError);
+      expect((error as ValidationError).fields).toEqual(CONTACT_NOT_FOUND);
+    }
+    expect(repository.insert).not.toHaveBeenCalled();
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ ...INPUT, picContactId: "abc" }, CONTACT_NOT_FOUND],
+    [{ ...INPUT, picContactId: "0" }, CONTACT_NOT_FOUND],
+    [{ ...INPUT, picContactId: "" }, { picContactId: "Pilih PIC" }],
+    [{ ...INPUT, picContactId: undefined }, { picContactId: "Pilih PIC" }],
+  ])("answers 400 on the PIC field for %o before any query", async (input, fields) => {
+    const error = await errorOf(service.createKomsel(input));
+
+    expect((error as ValidationError).fields).toEqual(fields);
+    expect(repository.isLiveContact).not.toHaveBeenCalled();
   });
 
   it.each([

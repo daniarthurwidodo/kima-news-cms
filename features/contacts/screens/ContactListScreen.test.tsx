@@ -16,7 +16,11 @@ vi.mock("@/features/contacts/data/contactApiClient", () => ({
   deleteContact: vi.fn(),
 }));
 
-const ROW = { id: "1", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 3 };
+const ROW = {
+  id: "1", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 3, isListed: true,
+  photoUrl: "/uploads/budi.png",
+};
+const HIDDEN_ROW = { ...ROW, id: "2", name: "Citra Dewi", isListed: false, photoUrl: null };
 const META = { page: 1, pageSize: 20, total: 1 };
 
 describe("ContactListScreen", () => {
@@ -37,10 +41,28 @@ describe("ContactListScreen", () => {
     expect(screen.getByText("Gembala")).toBeTruthy();
     expect(screen.getByText("0812-3456-7890")).toBeTruthy();
     expect(screen.getByText("3")).toBeTruthy();
-    ["Nama", "Peran", "No HP", "Urutan"].forEach((header) =>
+    ["Nama", "Peran", "No HP", "Urutan", "Tampil"].forEach((header) =>
       expect(screen.getByRole("columnheader", { name: header })).toBeTruthy(),
     );
     expect(apiRequest).toHaveBeenCalledWith("/api/v1/admin/contacts?page=1");
+  });
+
+  it("shows whether each contact is listed (AC-8)", async () => {
+    vi.mocked(apiRequest).mockResolvedValue({ data: [ROW, HIDDEN_ROW], meta: { ...META, total: 2 } });
+    render(<ContactListScreen />);
+
+    expect(within((await screen.findByText("Budi")).closest("tr")!).getByText("Ya")).toBeTruthy();
+    expect(within(screen.getByText("Citra Dewi").closest("tr")!).getByText("Tidak")).toBeTruthy();
+  });
+
+  it("shows a round photo thumbnail, or initials without a photo", async () => {
+    vi.mocked(apiRequest).mockResolvedValue({ data: [ROW, HIDDEN_ROW], meta: { ...META, total: 2 } });
+    render(<ContactListScreen />);
+
+    const budiRow = (await screen.findByText("Budi")).closest("tr")!;
+    expect(within(budiRow).getByRole("img", { name: "Foto Budi" }).getAttribute("src")).toContain("budi.png");
+    expect(within(screen.getByText("Citra Dewi").closest("tr")!).getByText("CD")).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Foto" })).toBeTruthy();
   });
 
   it("shows the empty state", async () => {
@@ -69,11 +91,15 @@ describe("ContactListScreen", () => {
     fireEvent.change(within(dialog).getByLabelText("Peran"), { target: { value: "Sekretariat" } });
     fireEvent.change(within(dialog).getByLabelText("No HP"), { target: { value: "0812-3456-7890" } });
     fireEvent.change(within(dialog).getByLabelText("Urutan"), { target: { value: "1" } });
+    const listedSwitch = within(dialog).getByRole("switch", { name: "Tampilkan di tab Kontak" });
+    expect(listedSwitch.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(listedSwitch);
     fireEvent.click(within(dialog).getByRole("button", { name: "Simpan" }));
 
     await waitFor(() =>
       expect(createContact).toHaveBeenCalledWith({
-        name: "Ani", role: "Sekretariat", mobileNumber: "0812-3456-7890", sortOrder: 1,
+        name: "Ani", role: "Sekretariat", mobileNumber: "0812-3456-7890", sortOrder: 1, isListed: false,
+        photoUrl: null,
       }),
     );
   });
@@ -85,6 +111,8 @@ describe("ContactListScreen", () => {
     const dialog = await screen.findByRole("dialog", { name: "Ubah kontak" });
     expect(within(dialog).getByLabelText("Nama")).toHaveProperty("value", "Budi");
     expect(within(dialog).getByLabelText("Urutan")).toHaveProperty("value", "3");
+    expect(within(dialog).getByRole("img", { name: "Pratinjau gambar" }).getAttribute("src")).toContain("budi.png");
+    expect(within(dialog).getByRole("button", { name: "Hapus foto" })).toBeTruthy();
   });
 
   it("deletes only after confirming, then reloads", async () => {

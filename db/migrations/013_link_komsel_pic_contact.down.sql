@@ -1,0 +1,3 @@
+ALTER TABLE komsels ADD COLUMN IF NOT EXISTS pic VARCHAR(100) NOT NULL DEFAULT '';
+DROP INDEX IF EXISTS idx_komsels_pic_contact_id;
+ALTER TABLE komsels DROP COLUMN IF EXISTS pic_contact_id;

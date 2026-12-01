@@ -3,8 +3,7 @@ import { persembahanInputSchema } from "./persembahan";
 
 const INPUT = {
   jenis: " Persepuluhan ",
-  pic: " Budi ",
-  picPhone: "0812 3456 7890",
+  picContactId: "7",
   accountNumber: "1234567890",
   bankName: " BCA ",
   accountHolder: " GKI Kima ",
@@ -17,9 +16,9 @@ const fieldErrorsOf = (input: unknown) => {
 };
 
 describe("persembahanInputSchema", () => {
-  it("trims text and stores the phone as +62", () => {
+  it("trims text and keeps the PIC contact id", () => {
     expect(persembahanInputSchema.parse(INPUT)).toEqual({
-      jenis: "Persepuluhan", pic: "Budi", picPhone: "+6281234567890", accountNumber: "1234567890",
+      jenis: "Persepuluhan", picContactId: "7", accountNumber: "1234567890",
       bankName: "BCA", accountHolder: "GKI Kima", sortOrder: 1,
     });
   });
@@ -32,8 +31,16 @@ describe("persembahanInputSchema", () => {
     expect(fieldErrorsOf({ ...INPUT, accountNumber })).toHaveProperty("accountNumber");
   });
 
-  it.each(["021123", "abc", ""])("rejects the PIC phone %s (AC-4)", (picPhone) => {
-    expect(fieldErrorsOf({ ...INPUT, picPhone })).toEqual({ picPhone: "Nomor HP tidak valid" });
+  it("asks for a PIC when none is picked", () => {
+    expect(fieldErrorsOf({ ...INPUT, picContactId: "" })).toEqual({ picContactId: "Pilih PIC" });
+  });
+
+  it.each([undefined, null, 7, "abc", "0", "-1", "1".repeat(19)])("rejects the PIC contact id %j (AC-10)", (picContactId) => {
+    expect(fieldErrorsOf({ ...INPUT, picContactId })).toEqual({ picContactId: "Kontak tidak ditemukan" });
+  });
+
+  it("no longer takes a typed PIC name or phone", () => {
+    expect(persembahanInputSchema.parse({ ...INPUT, pic: "Budi", picPhone: "0812" })).not.toHaveProperty("pic");
   });
 
   it("defaults the sort order to 0", () => {
@@ -46,7 +53,6 @@ describe("persembahanInputSchema", () => {
 
   it.each([
     ["jenis", "x".repeat(101)],
-    ["pic", "   "],
     ["bankName", "x".repeat(51)],
     ["accountHolder", ""],
   ])("rejects %s = %j", (field, value) => {

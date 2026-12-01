@@ -7,7 +7,7 @@ import { DELETE, PUT } from "./route";
 vi.mock("@/features/auth/lib/session", () => ({ requireAdmin: vi.fn() }));
 vi.mock("@/features/contacts/services/contactService", () => ({ updateContact: vi.fn(), deleteContact: vi.fn() }));
 
-const ITEM = { id: "5", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 2 };
+const ITEM = { id: "5", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 2, isListed: false, photoUrl: null };
 const BODY = JSON.stringify({ name: "Budi", role: "Gembala", mobileNumber: "081234567890", sortOrder: 2 });
 const context = (id = "5") => ({ params: Promise.resolve({ id }) });
 const put = (body = BODY) => PUT(new Request("http://test", { method: "PUT", body }), context());

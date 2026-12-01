@@ -13,8 +13,14 @@ vi.mock("@/features/contacts/data/contactApiClient", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const FIELDS = { name: " Budi ", role: " Gembala ", mobileNumber: " 0812-3456-7890 ", sortOrder: " 2 " };
-const EXISTING = { id: "5", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 2 };
+const FIELDS = {
+  name: " Budi ", role: " Gembala ", mobileNumber: " 0812-3456-7890 ", sortOrder: " 2 ", isListed: true,
+  photoUrl: "/uploads/a.png",
+};
+const EXISTING = {
+  id: "5", name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 2, isListed: false,
+  photoUrl: "/uploads/b.png",
+};
 
 function renderForm(existing?: typeof EXISTING) {
   const onDone = vi.fn();
@@ -25,8 +31,17 @@ function renderForm(existing?: typeof EXISTING) {
 describe("buildContactPayload", () => {
   it("trims the text and turns the sort order into a number", () => {
     expect(buildContactPayload(FIELDS)).toEqual({
-      name: "Budi", role: "Gembala", mobileNumber: "0812-3456-7890", sortOrder: 2,
+      name: "Budi", role: "Gembala", mobileNumber: "0812-3456-7890", sortOrder: 2, isListed: true,
+      photoUrl: "/uploads/a.png",
     });
+  });
+
+  it("sends a removed photo as null (AC-14)", () => {
+    expect(buildContactPayload({ ...FIELDS, photoUrl: null }).photoUrl).toBeNull();
+  });
+
+  it("carries a hidden contact as isListed false", () => {
+    expect(buildContactPayload({ ...FIELDS, isListed: false }).isListed).toBe(false);
   });
 
   it("uses 0 for a blank sort order", () => {
@@ -56,9 +71,12 @@ describe("useContactForm", () => {
   });
 
   it("starts empty for a new contact and filled for an existing one", () => {
-    expect(renderForm().result.current.form).toEqual({ name: "", role: "", mobileNumber: "", sortOrder: "0" });
+    expect(renderForm().result.current.form).toEqual({
+      name: "", role: "", mobileNumber: "", sortOrder: "0", isListed: true, photoUrl: null,
+    });
     expect(renderForm(EXISTING).result.current.form).toEqual({
-      name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: "2",
+      name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: "2", isListed: false,
+      photoUrl: "/uploads/b.png",
     });
   });
 
@@ -67,21 +85,23 @@ describe("useContactForm", () => {
     act(() => result.current.setField("name", "Ani"));
     act(() => result.current.setField("role", "Sekretariat"));
     act(() => result.current.setField("mobileNumber", "081234567890"));
+    act(() => result.current.setField("isListed", false));
     await act(() => result.current.save());
 
     expect(api.createContact).toHaveBeenCalledWith({
-      name: "Ani", role: "Sekretariat", mobileNumber: "081234567890", sortOrder: 0,
+      name: "Ani", role: "Sekretariat", mobileNumber: "081234567890", sortOrder: 0, isListed: false, photoUrl: null,
     });
     expect(toast.success).toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledOnce();
   });
 
-  it("updates an existing contact", async () => {
+  it("updates an existing contact and can remove its photo (AC-14)", async () => {
     const { result } = renderForm(EXISTING);
+    act(() => result.current.setField("photoUrl", null));
     await act(() => result.current.save());
 
     expect(api.updateContact).toHaveBeenCalledWith("5", {
-      name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 2,
+      name: "Budi", role: "Gembala", mobileNumber: "+6281234567890", sortOrder: 2, isListed: false, photoUrl: null,
     });
     expect(api.createContact).not.toHaveBeenCalled();
   });
