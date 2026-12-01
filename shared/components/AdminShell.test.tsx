@@ -16,9 +16,16 @@ describe("AdminShell", () => {
     for (const label of ["Konten", "Komunitas", "Giving", "Direktori", "Pengaturan"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-    for (const name of ["Renungan", "Warta", "Kotbah", "Komsel", "Prayer Req.", "Persembahan", "Contacts", "Feature Flags"]) {
+    for (const name of ["Renungan", "Warta", "Kotbah", "Komsel", "Prayer Req.", "Persembahan", "Contacts", "Profil Gereja", "Feature Flags"]) {
       expect(screen.getByRole("link", { name })).toBeTruthy();
     }
+  });
+
+  it("lists Profil Gereja above Feature Flags in Pengaturan", () => {
+    render(<AdminShell>isi</AdminShell>);
+    const links = screen.getAllByRole("link").map((link) => link.textContent);
+    expect(screen.getByRole("link", { name: "Profil Gereja" }).getAttribute("href")).toBe("/admin/church-profile");
+    expect(links.indexOf("Profil Gereja")).toBe(links.indexOf("Feature Flags") - 1);
   });
 
   it("marks the current page as active", () => {
