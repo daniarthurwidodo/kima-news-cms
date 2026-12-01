@@ -11,10 +11,10 @@ vi.mock("@/features/persembahan/services/persembahanService", () => ({
 }));
 
 const ITEM = {
-  id: "1", jenis: "Persepuluhan", pic: "Budi", picPhone: "+6281234567890", accountNumber: "1234567890",
-  bankName: "BCA", accountHolder: "GKI Kima", sortOrder: 1,
+  id: "1", jenis: "Persepuluhan", picContactId: "7", pic: { name: "Sari", mobileNumber: "+6281234567890" },
+  accountNumber: "1234567890", bankName: "BCA", accountHolder: "GKI Kima", sortOrder: 1,
 };
-const BODY = { ...ITEM, id: undefined, picPhone: "0812 3456 7890", accountNumber: "123-456 7890" };
+const BODY = { ...ITEM, id: undefined, pic: undefined, accountNumber: "123-456 7890" };
 const META = { page: 1, pageSize: 20, total: 1 };
 const list = (query = "?page=1") => GET(new Request(`http://test/api/v1/admin/persembahans${query}`));
 const create = (body = JSON.stringify(BODY)) =>
@@ -53,15 +53,15 @@ describe("/api/v1/admin/persembahans", () => {
     expect(createPersembahan).not.toHaveBeenCalled();
   });
 
-  it("answers 400 with field errors (AC-4)", async () => {
-    vi.mocked(createPersembahan).mockRejectedValue(new ValidationError(undefined, { picPhone: "Nomor HP tidak valid" }));
+  it("answers 400 with field errors (AC-10)", async () => {
+    vi.mocked(createPersembahan).mockRejectedValue(new ValidationError(undefined, { picContactId: "Kontak tidak ditemukan" }));
 
     const response = await create();
 
     expect(response.status).toBe(400);
     expect((await response.json()).error).toMatchObject({
       code: "VALIDATION_ERROR",
-      fields: { picPhone: "Nomor HP tidak valid" },
+      fields: { picContactId: "Kontak tidak ditemukan" },
     });
   });
 

@@ -9,21 +9,32 @@ vi.mock("@/features/persembahan/data/persembahanRepository", () => ({
   insert: vi.fn(),
   update: vi.fn(),
   softDelete: vi.fn(),
+  isLiveContact: vi.fn(),
 }));
 vi.mock("@/shared/lib/logger", () => ({ logger: { info: vi.fn() } }));
 
 const INPUT = {
-  jenis: "Persepuluhan", pic: "Budi", picPhone: "0812 3456 7890", accountNumber: "123-456 7890",
+  jenis: "Persepuluhan", picContactId: "7", accountNumber: "123-456 7890",
   bankName: "BCA", accountHolder: "GKI Kima", sortOrder: 2,
 };
-const STORED = { ...INPUT, picPhone: "+6281234567890", accountNumber: "1234567890" };
-const item = (id: string, jenis: string, sortOrder: number) => ({ ...STORED, id, jenis, sortOrder });
+const STORED = { ...INPUT, accountNumber: "1234567890" };
+const PIC = { name: "Sari", mobileNumber: "+6281234567890" };
+const SAVED = { id: "1", ...STORED, pic: PIC };
+const item = (id: string, jenis: string, sortOrder: number) => ({ ...SAVED, id, jenis, sortOrder });
+const CONTACT_NOT_FOUND = { picContactId: "Kontak tidak ditemukan" };
+
+async function fieldsOfFailure(attempt: Promise<unknown>) {
+  const error = await attempt.catch((caught: unknown) => caught);
+  expect(error).toBeInstanceOf(ValidationError);
+  return (error as ValidationError).fields;
+}
 
 describe("persembahanService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(repository.insert).mockResolvedValue({ id: "1", ...STORED });
-    vi.mocked(repository.update).mockResolvedValue({ id: "1", ...STORED });
+    vi.mocked(repository.insert).mockResolvedValue(SAVED);
+    vi.mocked(repository.update).mockResolvedValue(SAVED);
+    vi.mocked(repository.isLiveContact).mockResolvedValue(true);
     vi.mocked(repository.softDelete).mockResolvedValue(true);
   });
 
@@ -49,21 +60,41 @@ describe("persembahanService", () => {
     expect(repository.findPage).not.toHaveBeenCalled();
   });
 
-  it("stores the account digits and the +62 phone (AC-2, AC-3)", async () => {
-    await service.createPersembahan(INPUT);
+  it("keeps an item whose PIC contact is gone, without a PIC (AC-11)", async () => {
+    vi.mocked(repository.findAll).mockResolvedValue([{ ...item("1", "Misi", 0), pic: null }]);
+
+    await expect(service.listPublicPersembahans()).resolves.toEqual([{ ...item("1", "Misi", 0), pic: null }]);
+  });
+
+  it("stores the account digits and the PIC contact once the contact is live (AC-2, AC-9)", async () => {
+    await expect(service.createPersembahan(INPUT)).resolves.toEqual(SAVED);
+    expect(repository.isLiveContact).toHaveBeenCalledWith("7");
     expect(repository.insert).toHaveBeenCalledWith(STORED);
   });
 
-  it.each(["021123", "abc"])("answers 400 with a field error for the PIC phone %s (AC-4)", async (picPhone) => {
-    const error = await service.createPersembahan({ ...INPUT, picPhone }).catch((caught: unknown) => caught);
+  it("answers 400 on create when the PIC contact is missing or deleted (AC-10)", async () => {
+    vi.mocked(repository.isLiveContact).mockResolvedValue(false);
 
-    expect(error).toBeInstanceOf(ValidationError);
-    expect((error as ValidationError).fields).toEqual({ picPhone: "Nomor HP tidak valid" });
+    await expect(fieldsOfFailure(service.createPersembahan(INPUT))).resolves.toEqual(CONTACT_NOT_FOUND);
     expect(repository.insert).not.toHaveBeenCalled();
   });
 
+  it("answers 400 on update when the PIC contact is missing or deleted (AC-10)", async () => {
+    vi.mocked(repository.isLiveContact).mockResolvedValue(false);
+
+    await expect(fieldsOfFailure(service.updatePersembahan("1", INPUT))).resolves.toEqual(CONTACT_NOT_FOUND);
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed PIC contact id before looking it up", async () => {
+    await expect(fieldsOfFailure(service.createPersembahan({ ...INPUT, picContactId: "abc" }))).resolves.toEqual(
+      CONTACT_NOT_FOUND,
+    );
+    expect(repository.isLiveContact).not.toHaveBeenCalled();
+  });
+
   it("updates an existing item", async () => {
-    await expect(service.updatePersembahan("1", INPUT)).resolves.toEqual({ id: "1", ...STORED });
+    await expect(service.updatePersembahan("1", INPUT)).resolves.toEqual(SAVED);
     expect(repository.update).toHaveBeenCalledWith("1", STORED);
   });
 

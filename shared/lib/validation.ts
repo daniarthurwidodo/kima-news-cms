@@ -7,7 +7,7 @@ export const MAX_PAGE_SIZE = 50;
 const MAX_SEARCH_LENGTH = 100;
 const ROOT_FIELD = "body";
 // Positive BIGSERIAL id; 18 digits always fit in a BIGINT.
-const ID_PATTERN = /^[1-9]\d{0,17}$/;
+export const ID_PATTERN = /^[1-9]\d{0,17}$/;
 
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(DEFAULT_PAGE).default(DEFAULT_PAGE),

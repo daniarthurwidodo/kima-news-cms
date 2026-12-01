@@ -3,7 +3,6 @@ import { toast } from "sonner";
 import { createPersembahan, updatePersembahan } from "@/features/persembahan/data/persembahanApiClient";
 import { DEFAULT_SORT_ORDER, Persembahan, PersembahanInput } from "@/features/persembahan/models/persembahan";
 import { ApiError } from "@/shared/data/apiClient";
-import { formatPhone } from "@/shared/lib/phone";
 
 export type PersembahanForm = Record<keyof PersembahanInput, string>;
 type Submission = { isSaving: boolean; fieldErrors: Record<string, string> };
@@ -13,7 +12,7 @@ const NOT_FOUND_STATUS = 404;
 const SAVE_FAILED_MESSAGE = "Gagal menyimpan persembahan";
 const IDLE: Submission = { isSaving: false, fieldErrors: {} };
 const EMPTY_FORM: PersembahanForm = {
-  jenis: "", pic: "", picPhone: "", accountNumber: "", bankName: "", accountHolder: "", sortOrder: String(DEFAULT_SORT_ORDER),
+  jenis: "", picContactId: "", accountNumber: "", bankName: "", accountHolder: "", sortOrder: String(DEFAULT_SORT_ORDER),
 };
 
 // A non-numeric value becomes NaN, which JSON sends as null, so the server answers with a field error.
@@ -25,8 +24,7 @@ function toSortOrder(value: string): number {
 export function buildPersembahanPayload(form: PersembahanForm): PersembahanInput {
   return {
     jenis: form.jenis.trim(),
-    pic: form.pic.trim(),
-    picPhone: form.picPhone.trim(),
+    picContactId: form.picContactId,
     accountNumber: form.accountNumber.trim(),
     bankName: form.bankName.trim(),
     accountHolder: form.accountHolder.trim(),
@@ -36,8 +34,7 @@ export function buildPersembahanPayload(form: PersembahanForm): PersembahanInput
 
 const toFormState = (existing: Persembahan): PersembahanForm => ({
   jenis: existing.jenis,
-  pic: existing.pic,
-  picPhone: formatPhone(existing.picPhone),
+  picContactId: existing.picContactId ?? "",
   accountNumber: existing.accountNumber,
   bankName: existing.bankName,
   accountHolder: existing.accountHolder,
