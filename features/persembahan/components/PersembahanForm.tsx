@@ -1,8 +1,6 @@
 import type { PersembahanForm as PersembahanFormState, usePersembahanForm } from "@/features/persembahan/hooks/usePersembahanForm";
 import { LabelledInput } from "@/shared/components/LabelledInput";
-import { LabelledSelect } from "@/shared/components/LabelledSelect";
-import { useContactOptions } from "@/shared/hooks/useContactOptions";
-import type { ContactOption } from "@/shared/models/contactOption";
+import { ContactPicSelect } from "@/shared/components/ContactPicSelect";
 
 type Editor = ReturnType<typeof usePersembahanForm>;
 type TextField = { name: Exclude<keyof PersembahanFormState, "picContactId">; label: string; placeholder?: string; type?: string };
@@ -16,8 +14,6 @@ const DETAIL_FIELDS: TextField[] = [
 ];
 const ORDER_FIELDS: TextField[] = [{ name: "sortOrder", label: "Urutan", type: "number" }];
 
-const toPicOption = (contact: ContactOption) => ({ value: contact.id, label: `${contact.name} — ${contact.role}` });
-
 function TextFields({ fields, editor }: { fields: TextField[]; editor: Editor }) {
   const { form, fieldErrors, setField } = editor;
   return fields.map(({ name, label, placeholder, type }) => (
@@ -27,11 +23,9 @@ function TextFields({ fields, editor }: { fields: TextField[]; editor: Editor })
 }
 
 function PicSelect({ editor }: { editor: Editor }) {
-  const { options, errorMessage } = useContactOptions();
   const { form, fieldErrors, setField } = editor;
   return (
-    <LabelledSelect name={PIC_FIELD} label="PIC" placeholder="Pilih kontak" value={form.picContactId}
-      options={options.map(toPicOption)} errorMessage={fieldErrors[PIC_FIELD] ?? errorMessage ?? undefined}
+    <ContactPicSelect name={PIC_FIELD} value={form.picContactId} fieldError={fieldErrors[PIC_FIELD]}
       onValueChange={(value) => setField(PIC_FIELD, value)} />
   );
 }

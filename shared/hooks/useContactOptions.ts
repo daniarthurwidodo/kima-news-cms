@@ -2,17 +2,17 @@ import { useEffect, useState } from "react";
 import { fetchContactOptions } from "@/shared/data/contactOptionsApiClient";
 import type { ContactOption } from "@/shared/models/contactOption";
 
-type ContactOptionList = { options: ContactOption[]; errorMessage: string | null };
+type ContactOptionList = { options: ContactOption[]; errorMessage: string | null; isLoading: boolean };
 
 const LOAD_FAILED_MESSAGE = "Gagal memuat daftar kontak";
-const LOADING: ContactOptionList = { options: [], errorMessage: null };
+const LOADING: ContactOptionList = { options: [], errorMessage: null, isLoading: true };
 
 async function loadContactOptions(): Promise<ContactOptionList> {
   try {
-    return { options: await fetchContactOptions(), errorMessage: null };
+    return { options: await fetchContactOptions(), errorMessage: null, isLoading: false };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : LOAD_FAILED_MESSAGE;
-    return { options: [], errorMessage };
+    return { options: [], errorMessage, isLoading: false };
   }
 }
 
