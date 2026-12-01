@@ -16,6 +16,7 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { usePagedList } from "@/shared/hooks/usePagedList";
 
 const DELETE_FAILED_MESSAGE = "Gagal menghapus komsel";
+const NO_PIC = "—";
 
 type SheetState = { existing?: Komsel } | null;
 type RowHandlers = { onEdit: (komsel: Komsel) => void; onDelete: (komsel: Komsel) => void };
@@ -24,7 +25,7 @@ function buildColumns({ onEdit, onDelete }: RowHandlers): DataTableColumn<Komsel
   return [
     { header: "Kode", cell: (komsel) => <span className="whitespace-nowrap font-mono">{komsel.code}</span> },
     { header: "Nama", cell: (komsel) => <span className="font-semibold">{komsel.name}</span> },
-    { header: "PIC", cell: (komsel) => komsel.pic },
+    { header: "PIC", cell: (komsel) => komsel.pic?.name ?? NO_PIC },
     { header: "Lokasi", cell: (komsel) => komsel.location },
     {
       header: "Aksi",

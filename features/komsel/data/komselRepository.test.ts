@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { findAll, findById, findIdByCode, findPage, insert, softDelete, update, withCodeLock } from "./komselRepository";
+import {
+  findAll, findById, findIdByCode, findPage, insert, isLiveContact, softDelete, update, withCodeLock,
+} from "./komselRepository";
 
 const queryMock = vi.fn();
 const clientQueryMock = vi.fn();
@@ -8,8 +10,10 @@ vi.mock("@/shared/data/db", () => ({
   getPool: () => ({ query: queryMock, connect: async () => ({ query: clientQueryMock, release: releaseMock }) }),
 }));
 
-const ROW = { id: "1", code: "KS-01", name: "Komsel Barat", pic: "Budi", location: "Jakarta Barat" };
-const INPUT = { code: "KS-01", name: "Komsel Barat", pic: "Budi", location: "Jakarta Barat" };
+const PIC = { name: "Budi", mobileNumber: "+6281234567890" };
+const ROW = { id: "1", code: "KS-01", name: "Komsel Barat", location: "Jakarta Barat", picContactId: "7", pic: PIC };
+const INPUT = { code: "KS-01", name: "Komsel Barat", picContactId: "7", location: "Jakarta Barat" };
+const LIVE_PIC_JOIN = "LEFT JOIN contacts c ON c.id = k.pic_contact_id AND c.deleted_at IS NULL";
 const client = { query: clientQueryMock };
 
 describe("komselRepository", () => {
@@ -25,18 +29,41 @@ describe("komselRepository", () => {
     await expect(findAll()).resolves.toEqual([ROW]);
 
     const [sql] = queryMock.mock.calls[0];
-    expect(sql).toContain("deleted_at IS NULL");
-    expect(sql).toContain("ORDER BY name, id");
+    expect(sql).toContain("k.deleted_at IS NULL");
+    expect(sql).toContain("ORDER BY k.name, k.id");
   });
 
-  it("searches code, name, PIC and location with one parameter", async () => {
+  it("joins the PIC from live contacts only, listed or not (AC-11, AC-12)", async () => {
+    queryMock.mockResolvedValue({ rows: [ROW] });
+
+    await findAll();
+
+    const [sql] = queryMock.mock.calls[0];
+    expect(sql).toContain(LIVE_PIC_JOIN);
+    expect(sql).toContain("'mobileNumber', c.mobile_number");
+    expect(sql).not.toContain("is_listed");
+    expect(sql).not.toContain("picContactId");
+  });
+
+  it("gives the admin the live PIC contact id", async () => {
+    queryMock.mockResolvedValue({ rows: [{ total: "0" }] });
+
+    await findPage({ page: 1, pageSize: 20 });
+
+    const [listSql] = queryMock.mock.calls[0];
+    expect(listSql).toContain(LIVE_PIC_JOIN);
+    expect(listSql).toContain('c.id AS "picContactId"');
+    expect(queryMock.mock.calls[1][0]).toContain(LIVE_PIC_JOIN);
+  });
+
+  it("searches code, name, PIC contact name and location with one parameter", async () => {
     queryMock.mockResolvedValueOnce({ rows: [ROW] }).mockResolvedValueOnce({ rows: [{ total: "1" }] });
 
     await expect(findPage({ search: "barat", page: 2, pageSize: 20 })).resolves.toEqual({ items: [ROW], total: 1 });
 
     const [listSql, listValues] = queryMock.mock.calls[0];
-    for (const column of ["code", "name", "pic", "location"]) expect(listSql).toContain(`${column} ILIKE $1`);
-    expect(listSql).toContain("deleted_at IS NULL");
+    for (const column of ["k.code", "k.name", "c.name", "k.location"]) expect(listSql).toContain(`${column} ILIKE $1`);
+    expect(listSql).toContain("k.deleted_at IS NULL");
     expect(listSql).not.toContain("barat");
     expect(listValues).toEqual(["%barat%", 20, 20]);
     expect(queryMock.mock.calls[1][1]).toEqual(["%barat%"]);
@@ -66,6 +93,18 @@ describe("komselRepository", () => {
     await expect(findIdByCode(client, "KS-99")).resolves.toBeNull();
   });
 
+  it("checks a contact is live with one parameterised query", async () => {
+    clientQueryMock.mockResolvedValue({ rows: [{ isLive: true }] });
+    await expect(isLiveContact(client, "7")).resolves.toBe(true);
+
+    const [sql, values] = clientQueryMock.mock.calls[0];
+    expect(sql).toContain("FROM contacts WHERE id = $1 AND deleted_at IS NULL");
+    expect(values).toEqual(["7"]);
+
+    clientQueryMock.mockResolvedValue({ rows: [{ isLive: false }] });
+    await expect(isLiveContact(client, "8")).resolves.toBe(false);
+  });
+
   it("finds a live row by id", async () => {
     clientQueryMock.mockResolvedValue({ rows: [ROW] });
 
@@ -89,7 +128,9 @@ describe("komselRepository", () => {
     clientQueryMock.mockResolvedValue({ rows: [ROW] });
 
     await expect(insert(client, INPUT)).resolves.toEqual(ROW);
-    expect(clientQueryMock.mock.calls[0][1]).toEqual(["KS-01", "Komsel Barat", "Budi", "Jakarta Barat"]);
+    const [sql, values] = clientQueryMock.mock.calls[0];
+    expect(sql).toContain(LIVE_PIC_JOIN);
+    expect(values).toEqual(["KS-01", "Komsel Barat", "7", "Jakarta Barat"]);
   });
 
   it("updates the live row and its timestamp, or answers null", async () => {
@@ -99,7 +140,8 @@ describe("komselRepository", () => {
     const [sql, values] = clientQueryMock.mock.calls[0];
     expect(sql).toContain("updated_at = now()");
     expect(sql).toContain("deleted_at IS NULL");
-    expect(values).toEqual(["1", "KS-01", "Komsel Barat", "Budi", "Jakarta Barat"]);
+    expect(sql).toContain(LIVE_PIC_JOIN);
+    expect(values).toEqual(["1", "KS-01", "Komsel Barat", "7", "Jakarta Barat"]);
 
     clientQueryMock.mockResolvedValue({ rows: [] });
     await expect(update(client, "404", INPUT)).resolves.toBeNull();

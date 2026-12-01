@@ -3,6 +3,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as api from "@/features/komsel/data/komselApiClient";
+import type { Komsel } from "@/features/komsel/models/komsel";
 import { ApiError } from "@/shared/data/apiClient";
 import { buildKomselPayload, useKomselForm } from "./useKomselForm";
 
@@ -12,26 +13,28 @@ vi.mock("@/features/komsel/data/komselApiClient", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const FIELDS = { code: " ks-01 ", name: " Komsel Barat ", pic: " Budi ", location: " Jakarta Barat " };
-const EXISTING = { id: "5", code: "KS-05", name: "Komsel Timur", pic: "Sari", location: "Jakarta Timur" };
+const FIELDS = { code: " ks-01 ", name: " Komsel Barat ", picContactId: "7", location: " Jakarta Barat " };
+const EXISTING: Komsel = {
+  id: "5", code: "KS-05", name: "Komsel Timur", location: "Jakarta Timur",
+  picContactId: "9", pic: { name: "Sari", mobileNumber: "+6281234567890" },
+};
+const EMPTY = { code: "", name: "", picContactId: "", location: "" };
 
-function renderForm(existing?: typeof EXISTING) {
+function renderForm(existing?: Komsel) {
   const onDone = vi.fn();
   const rendered = renderHook(() => useKomselForm({ existing, onDone }));
   return { ...rendered, onDone };
 }
 
 describe("buildKomselPayload", () => {
-  it("trims every field and uppercases the code", () => {
+  it("trims every field, uppercases the code and sends the PIC contact id", () => {
     expect(buildKomselPayload(FIELDS)).toEqual({
-      code: "KS-01", name: "Komsel Barat", pic: "Budi", location: "Jakarta Barat",
+      code: "KS-01", name: "Komsel Barat", picContactId: "7", location: "Jakarta Barat",
     });
   });
 
   it("keeps empty fields empty so the server can name them", () => {
-    expect(buildKomselPayload({ code: "", name: "  ", pic: "", location: "" })).toEqual({
-      code: "", name: "", pic: "", location: "",
-    });
+    expect(buildKomselPayload({ ...EMPTY, name: "  " })).toEqual(EMPTY);
   });
 });
 
@@ -42,10 +45,16 @@ describe("useKomselForm", () => {
   });
 
   it("starts empty for a new komsel and filled for an existing one", () => {
-    expect(renderForm().result.current.form).toEqual({ code: "", name: "", pic: "", location: "" });
+    expect(renderForm().result.current.form).toEqual(EMPTY);
     expect(renderForm(EXISTING).result.current.form).toEqual({
-      code: "KS-05", name: "Komsel Timur", pic: "Sari", location: "Jakarta Timur",
+      code: "KS-05", name: "Komsel Timur", picContactId: "9", location: "Jakarta Timur",
     });
+  });
+
+  it("leaves the PIC empty when the komsel's contact was deleted, so it must be picked again", () => {
+    const orphaned = { ...EXISTING, picContactId: null, pic: null };
+
+    expect(renderForm(orphaned).result.current.form.picContactId).toBe("");
   });
 
   it("creates a komsel and finishes", async () => {
@@ -56,7 +65,7 @@ describe("useKomselForm", () => {
     await act(() => result.current.save());
 
     expect(api.createKomsel).toHaveBeenCalledWith({
-      code: "KS-01", name: "Komsel Barat", pic: "Budi", location: "Jakarta Barat",
+      code: "KS-01", name: "Komsel Barat", picContactId: "7", location: "Jakarta Barat",
     });
     expect(toast.success).toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledOnce();
@@ -66,7 +75,9 @@ describe("useKomselForm", () => {
     const { result } = renderForm(EXISTING);
     await act(() => result.current.save());
 
-    expect(api.updateKomsel).toHaveBeenCalledWith("5", { code: "KS-05", name: "Komsel Timur", pic: "Sari", location: "Jakarta Timur" });
+    expect(api.updateKomsel).toHaveBeenCalledWith("5", {
+      code: "KS-05", name: "Komsel Timur", picContactId: "9", location: "Jakarta Timur",
+    });
     expect(api.createKomsel).not.toHaveBeenCalled();
   });
 
@@ -93,6 +104,19 @@ describe("useKomselForm", () => {
     await act(() => result.current.save());
 
     expect(result.current.fieldErrors).toEqual(fields);
+  });
+
+  it("shows a missing or deleted PIC contact under the PIC field (AC-10)", async () => {
+    const fields = { picContactId: "Kontak tidak ditemukan" };
+    vi.mocked(api.createKomsel).mockRejectedValue(
+      new ApiError({ status: 400, code: "VALIDATION_ERROR", message: "Data tidak valid", fields }),
+    );
+    const { result, onDone } = renderForm();
+    await act(() => result.current.save());
+
+    expect(result.current.fieldErrors).toEqual(fields);
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it("toasts other failures and keeps the form", async () => {
