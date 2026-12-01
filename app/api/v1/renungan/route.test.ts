@@ -49,6 +49,13 @@ describe("public renungan routes", () => {
     expect(await response.json()).toEqual({ data: ["2026-12-01"] });
   });
 
+  it("wraps today's renungan in the data envelope", async () => {
+    const renungan = { id: "1", date: "2026-12-01" };
+    vi.mocked(getToday).mockResolvedValue(renungan as Awaited<ReturnType<typeof getToday>>);
+
+    expect(await (await getTodayRoute()).json()).toEqual({ data: renungan });
+  });
+
   it("answers 404 when there is nothing", async () => {
     vi.mocked(getToday).mockImplementation(async () => {
       throw new NotFoundError();

@@ -1,5 +1,6 @@
-import { ComingSoonScreen } from "@/shared/screens/ComingSoonScreen";
+import { ResourceListScreen } from "@/features/resources/screens/ResourceListScreen";
+import { RESOURCE_TYPE } from "@/features/resources/models/resource";
 
 export default function WartaPage() {
-  return <ComingSoonScreen title="Warta" />;
+  return <ResourceListScreen type={RESOURCE_TYPE.WARTA} />;
 }

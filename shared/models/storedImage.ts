@@ -4,11 +4,15 @@ import { z } from "zod";
 const LOCAL_UPLOAD_PATH = /^\/uploads\/[A-Za-z0-9-]+\.[a-z]+$/;
 const BLOB_HOST_SUFFIX = ".public.blob.vercel-storage.com";
 
-function isStoredImageUrl(value: string): boolean {
-  if (LOCAL_UPLOAD_PATH.test(value)) return true;
+function isBlobUrl(value: string): boolean {
   if (!URL.canParse(value)) return false;
   const { protocol, hostname } = new URL(value);
   return protocol === "https:" && hostname.endsWith(BLOB_HOST_SUFFIX);
+}
+
+// Same rule as imageStorage: Blob on Vercel, local path everywhere else.
+function isStoredImageUrl(value: string): boolean {
+  return process.env.VERCEL ? isBlobUrl(value) : LOCAL_UPLOAD_PATH.test(value);
 }
 
 // null = no image

@@ -16,6 +16,16 @@ export function formatDateTime(isoDateTime: string): string {
   return formatter.format(new Date(isoDateTime));
 }
 
+export function formatDate(isoDate: string): string {
+  const formatter = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: APP_TIME_ZONE,
+  });
+  return formatter.format(new Date(`${isoDate}T00:00:00Z`));
+}
+
 export function todayInAppZone(now: Date = new Date()): string {
   return new Intl.DateTimeFormat(ISO_DATE_LOCALE, { timeZone: APP_TIME_ZONE }).format(now);
 }
