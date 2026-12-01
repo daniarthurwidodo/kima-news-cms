@@ -1,5 +1,5 @@
-import { ComingSoonScreen } from "@/shared/screens/ComingSoonScreen";
+import { PersembahanListScreen } from "@/features/persembahan/screens/PersembahanListScreen";
 
 export default function PersembahanPage() {
-  return <ComingSoonScreen title="Persembahan" />;
+  return <PersembahanListScreen />;
 }
