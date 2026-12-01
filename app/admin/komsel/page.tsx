@@ -1,5 +1,5 @@
-import { ComingSoonScreen } from "@/shared/screens/ComingSoonScreen";
+import { KomselListScreen } from "@/features/komsel/screens/KomselListScreen";
 
 export default function KomselPage() {
-  return <ComingSoonScreen title="Komsel" />;
+  return <KomselListScreen />;
 }
