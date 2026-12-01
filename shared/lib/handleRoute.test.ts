@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ConflictError, NotFoundError, RateLimitedError, UnauthorizedError, ValidationError } from "./errors";
+import {
+  ConflictError,
+  FeatureDisabledError,
+  NotFoundError,
+  RateLimitedError,
+  UnauthorizedError,
+  ValidationError,
+} from "./errors";
 import { handleRoute, readJsonBody } from "./handleRoute";
 import { logger } from "./logger";
 
@@ -19,6 +26,7 @@ describe("handleRoute", () => {
   it.each([
     [new ValidationError("Data tidak valid", { judul: "Required" }), 400, "VALIDATION_ERROR"],
     [new UnauthorizedError(), 401, "UNAUTHORIZED"],
+    [new FeatureDisabledError(), 403, "FEATURE_DISABLED"],
     [new NotFoundError(), 404, "NOT_FOUND"],
     [new ConflictError("Sudah ada", { code: "taken" }), 409, "CONFLICT"],
     [new RateLimitedError(60), 429, "RATE_LIMITED"],

@@ -13,10 +13,10 @@ describe("AdminShell", () => {
 
   it("shows every group and item from the style guide", () => {
     render(<AdminShell>isi</AdminShell>);
-    for (const label of ["Konten", "Komunitas", "Giving", "Direktori"]) {
+    for (const label of ["Konten", "Komunitas", "Giving", "Direktori", "Pengaturan"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-    for (const name of ["Renungan", "Warta", "Kotbah", "Komsel", "Prayer Req.", "Persembahan", "Contacts"]) {
+    for (const name of ["Renungan", "Warta", "Kotbah", "Komsel", "Prayer Req.", "Persembahan", "Contacts", "Feature Flags"]) {
       expect(screen.getByRole("link", { name })).toBeTruthy();
     }
   });

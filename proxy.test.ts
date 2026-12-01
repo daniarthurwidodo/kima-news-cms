@@ -24,9 +24,18 @@ describe("proxy", () => {
     expect(response.status).toBe(401);
     expect((await response.json()).error.code).toBe("UNAUTHORIZED");
     expect(logger.warn).toHaveBeenCalledWith(
-      { method: "GET", path: "/api/v1/admin/komsels", status: 401 },
+      { requestId: expect.any(String), method: "GET", path: "/api/v1/admin/komsels", status: 401 },
       "Request rejected",
     );
+  });
+
+  it("tags a rejected API request with a request id in the header and the log", () => {
+    const rejected = new NextRequest("http://localhost/api/v1/admin/komsels", {
+      headers: { "x-request-id": "req-401" },
+    });
+    const response = proxy(rejected);
+    expect(response.headers.get("X-Request-Id")).toBe("req-401");
+    expect(logger.warn).toHaveBeenCalledWith(expect.objectContaining({ requestId: "req-401" }), "Request rejected");
   });
 
   it("lets a request with the cookie through", () => {

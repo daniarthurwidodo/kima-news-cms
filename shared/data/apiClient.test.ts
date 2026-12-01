@@ -34,6 +34,18 @@ describe("apiRequest", () => {
     await expect(apiRequest("/x")).rejects.toMatchObject({ status: 502, code: "INTERNAL_ERROR" });
   });
 
+  it.each([
+    ["/api/v1/admin/feature-flags", ["/login?next=%2Fadmin%2Ffeature-flags"]],
+    ["/api/v1/auth/me", []],
+  ])("on a 401 from %s redirects to %o", async (path, redirects) => {
+    const assign = vi.fn();
+    vi.stubGlobal("window", { location: { assign, pathname: "/admin/feature-flags" } });
+    stubFetch(Response.json({ error: { code: "UNAUTHORIZED", message: "x" } }, { status: 401 }));
+
+    await expect(apiRequest(path)).rejects.toMatchObject({ status: 401 });
+    expect(assign.mock.calls.flat()).toEqual(redirects);
+  });
+
   it("builds a JSON request", () => {
     expect(jsonRequest("POST", { a: 1 })).toEqual({
       method: "POST",

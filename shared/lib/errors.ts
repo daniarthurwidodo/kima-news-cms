@@ -34,6 +34,12 @@ export class UnauthorizedError extends AppError {
   }
 }
 
+export class FeatureDisabledError extends AppError {
+  constructor(message = "Fitur ini sedang tidak tersedia") {
+    super(ERROR_CODE.FEATURE_DISABLED, message);
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = "Data tidak ditemukan") {
     super(ERROR_CODE.NOT_FOUND, message);

@@ -1,4 +1,4 @@
-import { BookOpen, BookUser, CirclePlay, MessageCircleHeart, Newspaper, Users, Wallet } from "lucide-react";
+import { BookOpen, BookUser, CirclePlay, MessageCircleHeart, Newspaper, ToggleRight, Users, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type NavigationGroup = { label: string; items: { label: string; href: string; icon: LucideIcon }[] };
@@ -21,4 +21,5 @@ export const ADMIN_NAVIGATION: NavigationGroup[] = [
   },
   { label: "Giving", items: [{ label: "Persembahan", href: "/admin/persembahan", icon: Wallet }] },
   { label: "Direktori", items: [{ label: "Contacts", href: "/admin/contacts", icon: BookUser }] },
+  { label: "Pengaturan", items: [{ label: "Feature Flags", href: "/admin/feature-flags", icon: ToggleRight }] },
 ];

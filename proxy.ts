@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ERROR_CODE } from "@/shared/lib/errors";
 import { fail } from "@/shared/lib/http";
 import { logger } from "@/shared/lib/logger";
+import { REQUEST_ID_HEADER, requestIdOf } from "@/shared/lib/requestLog";
 import { SESSION_COOKIE } from "@/features/auth/lib/sessionCookie";
 import { loginPathFor } from "@/shared/models/navigation";
 
@@ -10,8 +11,10 @@ const NO_SESSION_MESSAGE = "Silakan login kembali";
 
 function rejectApiRequest(request: NextRequest): Response {
   const response = fail(ERROR_CODE.UNAUTHORIZED, NO_SESSION_MESSAGE);
+  const requestId = requestIdOf(request);
+  response.headers.set(REQUEST_ID_HEADER, requestId);
   const { method, nextUrl } = request;
-  logger.warn({ method, path: nextUrl.pathname, status: response.status }, "Request rejected");
+  logger.warn({ requestId, method, path: nextUrl.pathname, status: response.status }, "Request rejected");
   return response;
 }
 
