@@ -11,18 +11,21 @@ type FormOptions = { existing?: Komsel; onDone: () => void };
 const NOT_FOUND_STATUS = 404;
 const SAVE_FAILED_MESSAGE = "Gagal menyimpan komsel";
 const IDLE: Submission = { isSaving: false, fieldErrors: {} };
-const EMPTY_FORM: KomselForm = { code: "", name: "", pic: "", location: "" };
+const EMPTY_FORM: KomselForm = { code: "", name: "", picContactId: "", location: "" };
 
 export function buildKomselPayload(form: KomselForm): KomselInput {
   return {
     code: form.code.trim().toUpperCase(),
     name: form.name.trim(),
-    pic: form.pic.trim(),
+    picContactId: form.picContactId,
     location: form.location.trim(),
   };
 }
 
-const toFormState = ({ code, name, pic, location }: Komsel): KomselForm => ({ code, name, pic, location });
+// A deleted PIC contact comes back as null, so the admin has to pick a new one.
+const toFormState = ({ code, name, picContactId, location }: Komsel): KomselForm => ({
+  code, name, picContactId: picContactId ?? "", location,
+});
 
 export function useKomselForm({ existing, onDone }: FormOptions) {
   const [form, setForm] = useState<KomselForm>(() => (existing ? toFormState(existing) : EMPTY_FORM));

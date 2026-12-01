@@ -7,8 +7,11 @@ import { GET, POST } from "./route";
 vi.mock("@/features/auth/lib/session", () => ({ requireAdmin: vi.fn() }));
 vi.mock("@/features/komsel/services/komselService", () => ({ listKomsels: vi.fn(), createKomsel: vi.fn() }));
 
-const ITEM = { id: "1", code: "KS-01", name: "Komsel Barat", pic: "Budi", location: "Jakarta Barat" };
-const BODY = JSON.stringify({ code: "ks-01", name: "Komsel Barat", pic: "Budi", location: "Jakarta Barat" });
+const ITEM = {
+  id: "1", code: "KS-01", name: "Komsel Barat", location: "Jakarta Barat",
+  picContactId: "7", pic: { name: "Budi", mobileNumber: "+6281234567890" },
+};
+const BODY = JSON.stringify({ code: "ks-01", name: "Komsel Barat", picContactId: "7", location: "Jakarta Barat" });
 const list = (query = "?q=barat&page=2") => GET(new Request(`http://test/api/v1/admin/komsels${query}`));
 const create = (body = BODY) => POST(new Request("http://test/api/v1/admin/komsels", { method: "POST", body }));
 

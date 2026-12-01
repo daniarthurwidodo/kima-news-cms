@@ -7,8 +7,11 @@ import { DELETE, PUT } from "./route";
 vi.mock("@/features/auth/lib/session", () => ({ requireAdmin: vi.fn() }));
 vi.mock("@/features/komsel/services/komselService", () => ({ updateKomsel: vi.fn(), deleteKomsel: vi.fn() }));
 
-const ITEM = { id: "5", code: "KS-05", name: "Komsel Timur", pic: "Sari", location: "Jakarta Timur" };
-const BODY = JSON.stringify({ code: "KS-05", name: "Komsel Timur", pic: "Sari", location: "Jakarta Timur" });
+const ITEM = {
+  id: "5", code: "KS-05", name: "Komsel Timur", location: "Jakarta Timur",
+  picContactId: "9", pic: { name: "Sari", mobileNumber: "+6281234567890" },
+};
+const BODY = JSON.stringify({ code: "KS-05", name: "Komsel Timur", picContactId: "9", location: "Jakarta Timur" });
 const context = (id = "5") => ({ params: Promise.resolve({ id }) });
 const put = (body = BODY) => PUT(new Request("http://test", { method: "PUT", body }), context());
 const remove = () => DELETE(new Request("http://test", { method: "DELETE" }), context());
