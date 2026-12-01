@@ -1,5 +1,6 @@
-import { ArticleListScreen } from "@/screens/ArticleListScreen";
+import { redirect } from "next/navigation";
+import { HOME_PATH } from "@/models/navigation";
 
 export default function Page() {
-  return <ArticleListScreen />;
+  redirect(HOME_PATH);
 }

@@ -9,9 +9,6 @@ services:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      # Runs once, on first start with an empty volume. Reset with: docker compose down -v
-      - ./db/migrations/001_create_articles.up.sql:/docker-entrypoint-initdb.d/01_create_articles.sql:ro
-      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U kima -d kima_news"]
       interval: 5s
