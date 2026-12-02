@@ -54,4 +54,30 @@ describe("ImagePicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hapus foto" }));
     expect(onChange).toHaveBeenCalledWith(null);
   });
+
+  it("offers a visible button that opens the file dialog", () => {
+    const openDialog = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+    render(<ImagePicker label="Gambar" value={null} onChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Pilih gambar" }));
+
+    expect(openDialog).toHaveBeenCalled();
+    openDialog.mockRestore();
+  });
+
+  it("calls the button Ganti gambar once there is an image", () => {
+    render(<ImagePicker label="Gambar" value="/uploads/a.png" onChange={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: "Ganti gambar" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pilih gambar" })).toBeNull();
+  });
+
+  it("disables the button while uploading", async () => {
+    vi.mocked(uploadImage).mockReturnValue(new Promise(() => {}));
+    render(<ImagePicker label="Gambar" value={null} onChange={vi.fn()} />);
+    pick(PNG);
+
+    const button = await screen.findByRole("button", { name: "Mengunggah…" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
 });
